@@ -184,7 +184,7 @@ func fetchFeed(ctx context.Context, feedURL string) (*RSSFeed, error) {
 
 func handlerAgg(s *state, cmd command) error {
 	if len(cmd.args) < 1 {
-		log.Fatalln("Missing time duration")
+		log.Fatalln("Missing time duration.")
 	}
 
 	timeBetween, err := time.ParseDuration(cmd.args[0])
@@ -199,8 +199,7 @@ func handlerAgg(s *state, cmd command) error {
 		if err != nil {
 			log.Fatalln("Could not scrape feeds.")
 		}
-		fmt.Println("...")
-		os.Exit(1)
+		fmt.Println("\n...waiting for next run...\n")
 	}
 }
 
@@ -245,17 +244,16 @@ func handlerAddFeed(s *state, cmd command, user database.User) error {
 func handlerListFeeds(s *state, cmd command) error {
 	feeds, err := s.db.GetFeeds(context.Background())
 	if err != nil {
-		log.Fatalln("Could not get list of feeds")
+		log.Fatalln("Could not get list of feeds.")
 	}
 
 	for _, feed := range feeds {
 		fmt.Println(feed.Name)
 		fmt.Println(feed.Url)
-		author, err := s.db.GetUserByID(context.Background(), feed.UserID)
+		_, err := s.db.GetUserByID(context.Background(), feed.UserID)
 		if err != nil {
-			log.Fatalln("Could not get author")
+			log.Fatalln("Could not get author.")
 		}
-		fmt.Println(author.Name)
 	}
 
 	return nil
@@ -268,7 +266,7 @@ func handlerFollow(s *state, cmd command, user database.User) error {
 
 	feed, err := s.db.GetFeedByURL(context.Background(), cmd.args[0])
 	if err != nil {
-		log.Fatalln("No feed with that URL")
+		log.Fatalln("No feed with that URL.")
 	}
 
 	currentTime := time.Now()
@@ -307,7 +305,7 @@ func handlerUnfollow(s *state, cmd command, user database.User) error {
 
 	feed, err := s.db.GetFeedByURL(context.Background(), cmd.args[0])
 	if err != nil {
-		log.Fatalln("No feed with that URL")
+		log.Fatalln("No feed with that URL.")
 	}
 
 	deleteParams := database.DeleteFeedFollowParams{
@@ -349,20 +347,20 @@ func handlerBrowse(s *state, cmd command, user database.User) error {
 func scrapeFeeds(s *state) error {
 	feed, err := s.db.GetNextFeedToFetch(context.Background())
 	if err != nil {
-		fmt.Println("No next feed")
+		fmt.Println("No next feed.")
 		return errors.New("Feed error")
 	}
 
 	err = s.db.MarkFeedFetched(context.Background(), feed.ID)
 	if err != nil {
-		fmt.Println("Could not mark feed as fetched")
+		fmt.Println("Could not mark feed as fetched.")
 		return errors.New("Feed error")
 	}
 
 	fmt.Printf("Fetching from feed: %s\n", feed.Name)
 	fetchedFeed, err := fetchFeed(context.Background(), feed.Url)
 	if err != nil {
-		fmt.Println("Could not fetch feed")
+		fmt.Println("Could not fetch feed.")
 		return errors.New("Feed error")
 	}
 
@@ -370,7 +368,7 @@ func scrapeFeeds(s *state) error {
 	for _, item := range fetchedFeed.Channel.Item {
 		pubDate, err := time.Parse("Mon, 02 Jan 2006 15:04:05 -0700", item.PubDate)
 		if err != nil {
-			fmt.Printf("Could not convert published date %s\n", item.PubDate)
+			fmt.Printf("Could not convert published date %s.\n", item.PubDate)
 			continue
 		}
 		postParams := database.CreatePostParams{
@@ -385,10 +383,11 @@ func scrapeFeeds(s *state) error {
 		}
 		_, err = s.db.CreatePost(context.Background(), postParams)
 		if err != nil {
-			fmt.Printf("Could not store post.")
+			fmt.Println("Could not store post.")
+		} else {
+			fmt.Println(item.Title)
+			fmt.Println(item.PubDate)
 		}
-		fmt.Println(item.Title)
-		fmt.Println(item.PubDate)
 	}
 
 	return nil
@@ -453,7 +452,7 @@ func main() {
 
 	err = cmds.run(&s, argCmd)
 	if err != nil {
-		fmt.Println("Could not run command", argCmd.name)
+		fmt.Printf("Command %s does not exist.\n", argCmd.name)
 		os.Exit(1)
 	}
 }
